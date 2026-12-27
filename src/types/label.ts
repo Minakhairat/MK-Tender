@@ -79,6 +79,10 @@ export interface LabelObject {
   erasedFromBase?: boolean;
   // Original home coordinates on baseArtworkSrc to cleanly erase on first move/edit/delete
   origRectMm?: { xMm: number; yMm: number; widthMm: number; heightMm: number };
+  // Original values captured on .btw import to compute exact diffs for BarTender 2016 R8 updater
+  originalValue?: string;
+  originalFontFamily?: string;
+  originalFontSizePt?: number;
 }
 
 export interface LabelMetadata {
@@ -135,6 +139,9 @@ export interface LabelDocument {
   importedFields?: ExtractedTextObject[];
   // Original Windows/BarTender font families extracted from the .btw file
   detectedFonts?: string[];
+  // Original imported .btw file metadata for native BarTender 2016 R8 round-trip updates
+  sourceFileName?: string;
+  isExternalBtw?: boolean;
 }
 
 export interface ExtractedImage {

@@ -248,7 +248,7 @@ export const PrintStudio: React.FC<PrintStudioProps> = ({
               className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-amber-500 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors"
             >
               <Download className="w-4 h-4" />
-              <span>حفظ وتصدير ملف .btw</span>
+              <span>تصدير لبرنامج BarTender 2016 R8</span>
             </button>
           </div>
         </div>

@@ -1104,6 +1104,8 @@ export async function buildEditableDocumentFromInspection(
           isPristineOriginal: true,
           erasedFromBase: false,
           origRectMm,
+          originalValue: region.suggestedText || '',
+          originalFontFamily: primaryFont,
         });
       } else if (region.kind === 'qrcode') {
         objects.push({
@@ -1127,6 +1129,7 @@ export async function buildEditableDocumentFromInspection(
           isPristineOriginal: true,
           erasedFromBase: false,
           origRectMm,
+          originalValue: region.suggestedText || '',
         });
       } else {
         const txt = region.suggestedText || `حقل ${idx + 1}`;
@@ -1165,6 +1168,9 @@ export async function buildEditableDocumentFromInspection(
           isPristineOriginal: true,
           erasedFromBase: false,
           origRectMm,
+          originalValue: txt,
+          originalFontFamily: fontFam,
+          originalFontSizePt: fittedPt,
         });
       }
     });
@@ -1250,5 +1256,7 @@ export async function buildEditableDocumentFromInspection(
     showDetectedRegions: false,
     importedFields: cleanFields,
     detectedFonts: result.detectedFonts || [],
+    sourceFileName: result.fileName,
+    isExternalBtw: !result.embeddedProject,
   };
 }

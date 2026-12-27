@@ -60,8 +60,9 @@ import {
 } from './lib/labelVision';
 import { guessBarcodeFormatFromValue, recognizeSingleFieldCrop } from './lib/labelOcr';
 import {
-  exportToBtwFile,
+  exportBarTender2016UpdaterVbs,
   exportToBtxmlFile,
+  exportToMkProjectFile,
   exportToPngFile,
   exportToSvgFile,
 } from './lib/btwExporter';
@@ -72,6 +73,7 @@ import { PropertiesPanel } from './components/PropertiesPanel';
 import { BtwInspector } from './components/BtwInspector';
 import { TemplatesGallery } from './components/TemplatesGallery';
 import { PrintStudio } from './components/PrintStudio';
+import { ExportModal } from './components/ExportModal';
 
 const STORAGE_DESIGNS_KEY = 'mk_bartender_saved_designs_v1';
 const STORAGE_THEME_KEY = 'mk_bartender_theme_v1';
@@ -147,6 +149,7 @@ export function App() {
   const [inspectionResult, setInspectionResult] = useState<BtwInspectionResult | null>(null);
   const [inspectLoading, setInspectLoading] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   const [toast, setToast] = useState<{ msg: string; kind: 'success' | 'error' | 'info' } | null>(
@@ -734,8 +737,9 @@ export function App() {
   );
 
   const handleInspectBtwFile = async (file: File, openDirectlyInDesigner = false) => {
-    if (!file.name.toLowerCase().endsWith('.btw')) {
-      notify('الرجاء اختيار ملف بامتداد .btw فقط', 'error');
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith('.btw') && !lower.endsWith('.mkbtw')) {
+      notify('الرجاء اختيار ملف بامتداد .btw أو .mkbtw فقط', 'error');
       return;
     }
     setInspectLoading(true);
@@ -761,18 +765,36 @@ export function App() {
     }
   };
 
-  const handleExportBtw = async () => {
-    setExporting(true);
+  const handleExportBarTenderVbs = () => {
     setExportMenuOpen(false);
     try {
-      const res = await exportToBtwFile(doc, fieldCtx);
+      const res = exportBarTender2016UpdaterVbs(doc, fieldCtx);
+      setExportModalOpen(false);
       notify(
-        `تم تصدير ${res.filename} (${(res.sizeBytes / 1024).toFixed(1)} KB) بصيغة BarTender .btw`,
+        `تم تحميل ${res.filename} (${res.changeCount} تعديل) — انقر عليه مرتين على Windows لحفظ .btw أصلي عبر BarTender 2016 R8`,
         'success'
       );
     } catch (err) {
       notify(
-        `فشل تصدير ملف .btw: ${err instanceof Error ? err.message : 'خطأ'}`,
+        `فشل إنشاء أداة تحديث BarTender: ${err instanceof Error ? err.message : 'خطأ'}`,
+        'error'
+      );
+    }
+  };
+
+  const handleExportMkProject = async () => {
+    setExporting(true);
+    setExportMenuOpen(false);
+    try {
+      const res = await exportToMkProjectFile(doc, fieldCtx);
+      setExportModalOpen(false);
+      notify(
+        `تم حفظ مشروع MK Tender (${res.filename} · ${(res.sizeBytes / 1024).toFixed(1)} KB) للفتح والتعديل لاحقاً`,
+        'success'
+      );
+    } catch (err) {
+      notify(
+        `فشل حفظ ملف المشروع: ${err instanceof Error ? err.message : 'خطأ'}`,
         'error'
       );
     } finally {
@@ -1115,6 +1137,7 @@ export function App() {
           originalCropSrc: cropSrc,
           isPristineOriginal: true,
           erasedFromBase: true,
+          originalValue: areaKind.value,
         };
         commitChange((prev) => ({
           ...prev,
@@ -1171,6 +1194,7 @@ export function App() {
           origRectMm: { ...area },
           isPristineOriginal: false,
           erasedFromBase: true,
+          originalValue: cleanVal,
         };
         commitChange((prev) => ({
           ...prev,
@@ -1250,6 +1274,9 @@ export function App() {
         originalCropSrc: cropSrc,
         isPristineOriginal: false,
         erasedFromBase: true,
+        originalValue: recognizedText || undefined,
+        originalFontFamily: detectedFont,
+        originalFontSizePt: fittedPt,
       };
       commitChange((prev) => ({
         ...prev,
@@ -1410,11 +1437,11 @@ export function App() {
           <button
             type="button"
             disabled={exporting}
-            onClick={handleExportBtw}
+            onClick={() => setExportModalOpen(true)}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 text-xs font-bold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>{exporting ? 'جاري التصدير...' : 'تصدير .btw'}</span>
+            <span>{exporting ? 'جاري التصدير...' : 'تصدير لـ BarTender'}</span>
           </button>
         </div>
       </header>
@@ -1466,7 +1493,7 @@ export function App() {
             <input
               ref={quickOpenBtwRef}
               type="file"
-              accept=".btw"
+              accept=".btw,.mkbtw"
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) handleInspectBtwFile(file, true);
@@ -1503,14 +1530,25 @@ export function App() {
                 />
               </button>
               {exportMenuOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl py-1.5 z-50">
+                <div className="absolute right-0 top-full mt-1.5 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl py-1.5 z-50">
                   <button
                     type="button"
-                    onClick={handleExportBtw}
+                    onClick={() => {
+                      setExportMenuOpen(false);
+                      setExportModalOpen(true);
+                    }}
                     className="w-full px-3.5 py-2.5 text-right text-xs hover:bg-amber-50 dark:hover:bg-amber-500/10 flex items-center gap-2.5 text-slate-900 dark:text-slate-100 font-semibold"
                   >
                     <Download className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>ملف BarTender (.btw)</span>
+                    <span>تصدير وحفظ .btw لـ BarTender 2016 R8</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportPng}
+                    className="w-full px-3.5 py-2.5 text-right text-xs hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-700 dark:text-slate-200"
+                  >
+                    <FileImage className="w-4 h-4 text-sky-500 shrink-0" />
+                    <span>صورة 1:1 مم لـ BarTender (PNG {doc.dpi} DPI)</span>
                   </button>
                   <button
                     type="button"
@@ -1522,11 +1560,11 @@ export function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={handleExportPng}
+                    onClick={handleExportMkProject}
                     className="w-full px-3.5 py-2.5 text-right text-xs hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2.5 text-slate-700 dark:text-slate-200"
                   >
-                    <FileImage className="w-4 h-4 text-slate-500 shrink-0" />
-                    <span>صورة عالية الدقة (PNG {doc.dpi} DPI)</span>
+                    <Save className="w-4 h-4 text-slate-500 shrink-0" />
+                    <span>مشروع MK Tender (.mkbtw)</span>
                   </button>
                   <button
                     type="button"
@@ -1982,9 +2020,23 @@ export function App() {
             doc={doc}
             fieldCtx={fieldCtx}
             onUpdateFieldCtx={(patch) => setFieldCtx((prev) => ({ ...prev, ...patch }))}
-            onExportBtw={handleExportBtw}
+            onExportBtw={() => setExportModalOpen(true)}
           />
         )}
+
+        <ExportModal
+          open={exportModalOpen}
+          doc={doc}
+          fieldCtx={fieldCtx}
+          exporting={exporting}
+          onClose={() => setExportModalOpen(false)}
+          onExportBarTenderVbs={handleExportBarTenderVbs}
+          onExportPng={handleExportPng}
+          onExportSvg={handleExportSvg}
+          onExportBtxml={handleExportBtxml}
+          onExportMkProject={handleExportMkProject}
+          onGoToPrint={() => setActiveTab('print')}
+        />
 
         {/* Global BTW Analysis / OCR Progress Overlay */}
         {inspectLoading && (

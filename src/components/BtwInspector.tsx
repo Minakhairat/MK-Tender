@@ -122,7 +122,7 @@ export const BtwInspector: React.FC<BtwInspectorProps> = ({
           <input
             ref={fileInputRef}
             type="file"
-            accept=".btw"
+            accept=".btw,.mkbtw"
             onChange={(e) => {
               handleFiles(e.target.files);
               e.target.value = '';
