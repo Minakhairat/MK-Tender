@@ -1,0 +1,5 @@
+{
+  "name": "BarTender Reader",
+  "description": "عارض ومستخرج ملفات BTW لعرض الصور المضمنة والنصوص والبيانات الوصفية لملفات BarTender.",
+  "requestFramePermissions": []
+}
